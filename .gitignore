@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+dist/
+addon/user_files/
+addon/meta.json
+.venv/
+.DS_Store
+Thumbs.db
