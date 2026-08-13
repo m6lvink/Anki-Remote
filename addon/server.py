@@ -116,3 +116,133 @@ def resolve_static(web_root: str, url_path: str) -> Optional[str]:
     return full if os.path.isfile(full) else None
 
 
+class Client:
+    def __init__(self, cid: int, peer: str, writer: asyncio.StreamWriter) -> None:
+        self.id = cid
+        self.peer = peer
+        self.writer = writer
+        self.authed = False
+
+    def send_raw(self, frame: bytes) -> None:
+        if not self.writer.is_closing():
+            self.writer.write(frame)
+
+
+class RemoteServer:
+    def __init__(
+        self,
+        web_root: str,
+        get_token: Callable[[], str],
+        hosts: list[str],
+        port: int,
+        on_message: Callable[[int, dict], None] = lambda cid, msg: None,
+        on_authed: Callable[[int], None] = lambda cid: None,
+        on_clients_changed: Callable[[list[str]], None] = lambda peers: None,
+    ) -> None:
+        self.web_root = web_root
+        self.get_token = get_token
+        self.hosts = hosts
+        self.port = port
+        self.on_message = on_message
+        self.on_authed = on_authed
+        self.on_clients_changed = on_clients_changed
+        self._loop: Optional[asyncio.AbstractEventLoop] = None
+        self._thread: Optional[threading.Thread] = None
+        self._server: Optional[asyncio.base_events.Server] = None
+        self._clients: dict[int, Client] = {}
+        self._next_id = 1
+        self.bound_port: Optional[int] = None
+
+    # ---- lifecycle (any thread) -------------------------------------------------
+
+    def start(self, timeout: float = 5.0) -> None:
+        """Bind and serve in a background thread. Raises OSError if binding fails."""
+        ready = threading.Event()
+        error: list[BaseException] = []
+
+        def run() -> None:
+            loop = asyncio.new_event_loop()
+            self._loop = loop
+            try:
+                self._server = loop.run_until_complete(
+                    asyncio.start_server(self._handle_conn, host=self.hosts, port=self.port)
+                )
+                self.bound_port = self._server.sockets[0].getsockname()[1]
+            except BaseException as e:  # report bind errors to the caller
+                error.append(e)
+                ready.set()
+                loop.close()
+                return
+            ready.set()
+            try:
+                loop.run_forever()
+            finally:
+                loop.run_until_complete(self._shutdown())
+                loop.close()
+
+        self._thread = threading.Thread(target=run, name="anki-remote-server", daemon=True)
+        self._thread.start()
+        if not ready.wait(timeout):
+            raise OSError("server did not start in time")
+        if error:
+            raise error[0]
+
+    def stop(self, timeout: float = 3.0) -> None:
+        if self._loop and self._loop.is_running():
+            self._loop.call_soon_threadsafe(self._loop.stop)
+        if self._thread:
+            self._thread.join(timeout)
+        self._thread = None
+        self._loop = None
+
+    @property
+    def running(self) -> bool:
+        return bool(self._thread and self._thread.is_alive())
+
+    def send(self, cid: int, msg: dict) -> None:
+        self._call(self._send_now, cid, json.dumps(msg))
+
+    def broadcast(self, msg: dict) -> None:
+        self._call(self._broadcast_now, json.dumps(msg))
+
+    def disconnect_all(self) -> None:
+        self._call(self._disconnect_all_now)
+
+    def _call(self, fn, *args) -> None:
+        loop = self._loop
+        if loop and loop.is_running():
+            loop.call_soon_threadsafe(fn, *args)
+
+    # ---- loop thread ---------------------------------------------------------------
+
+    def _send_now(self, cid: int, text: str) -> None:
+        c = self._clients.get(cid)
+        if c and c.authed:
+            c.send_raw(encode_frame(OP_TEXT, text.encode("utf-8")))
+
+    def _broadcast_now(self, text: str) -> None:
+        frame = encode_frame(OP_TEXT, text.encode("utf-8"))
+        for c in list(self._clients.values()):
+            if c.authed:
+                c.send_raw(frame)
+
+    def _disconnect_all_now(self) -> None:
+        for c in list(self._clients.values()):
+            c.send_raw(close_frame(CLOSE_UNAUTHORIZED, "pairing reset"))
+            c.writer.close()
+
+    def _peers_changed(self) -> None:
+        self.on_clients_changed([c.peer for c in self._clients.values() if c.authed])
+
+    async def _shutdown(self) -> None:
+        if self._server:
+            self._server.close()
+        for c in list(self._clients.values()):
+            c.send_raw(close_frame(1001, "server shutting down"))
+            c.writer.close()
+        if self._server:
+            try:
+                await asyncio.wait_for(self._server.wait_closed(), 1.0)
+            except (asyncio.TimeoutError, Exception):
+                pass
+
