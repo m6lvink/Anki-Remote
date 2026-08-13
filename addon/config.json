@@ -1,0 +1,8 @@
+{
+  "port": 61335,
+  "autostart": true,
+  "listen_on_lan": false,
+  "desktop_feedback": true,
+  "keep_desktop_awake": true,
+  "send_card_preview": false
+}
