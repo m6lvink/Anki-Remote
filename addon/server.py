@@ -246,3 +246,151 @@ class RemoteServer:
             except (asyncio.TimeoutError, Exception):
                 pass
 
+    async def _handle_conn(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        peer = writer.get_extra_info("peername")
+        peer_s = peer[0] if isinstance(peer, tuple) else str(peer)
+        try:
+            head = await asyncio.wait_for(reader.readuntil(b"\r\n\r\n"), 10)
+        except (asyncio.TimeoutError, asyncio.IncompleteReadError, asyncio.LimitOverrunError, ConnectionError):
+            writer.close()
+            return
+        if len(head) > MAX_HEADER_BYTES:
+            writer.close()
+            return
+        try:
+            request_line, *header_lines = head.decode("latin-1").split("\r\n")
+            method, target, _ = request_line.split(" ", 2)
+        except ValueError:
+            await self._respond(writer, 400, b"Bad Request")
+            return
+        headers = {}
+        for line in header_lines:
+            if ":" in line:
+                k, v = line.split(":", 1)
+                headers[k.strip().lower()] = v.strip()
+
+        path = target.split("?", 1)[0]
+        if path == "/ws" and "websocket" in headers.get("upgrade", "").lower():
+            await self._websocket(reader, writer, headers, peer_s)
+        elif method in ("GET", "HEAD"):
+            await self._static(writer, target, method == "HEAD")
+        else:
+            await self._respond(writer, 405, b"Method Not Allowed")
+
+    async def _respond(self, writer, status: int, body: bytes, ctype: str = "text/plain; charset=utf-8",
+                       head_only: bool = False) -> None:
+        reasons = {200: "OK", 400: "Bad Request", 404: "Not Found", 405: "Method Not Allowed"}
+        lines = [
+            f"HTTP/1.1 {status} {reasons.get(status, 'OK')}",
+            f"Content-Type: {ctype}",
+            f"Content-Length: {len(body)}",
+            "Cache-Control: no-cache",
+            "X-Content-Type-Options: nosniff",
+            "Referrer-Policy: no-referrer",
+            "Connection: close",
+            "",
+            "",
+        ]
+        try:
+            writer.write("\r\n".join(lines).encode("latin-1") + (b"" if head_only else body))
+            await writer.drain()
+        except ConnectionError:
+            pass
+        finally:
+            writer.close()
+
+    async def _static(self, writer, target: str, head_only: bool) -> None:
+        full = resolve_static(self.web_root, target)
+        if not full:
+            await self._respond(writer, 404, b"Not Found", head_only=head_only)
+            return
+        ctype = mimetypes.guess_type(full)[0] or "application/octet-stream"
+        if ctype.startswith("text/") or ctype.endswith(("json", "javascript")):
+            ctype += "; charset=utf-8"
+        with open(full, "rb") as f:
+            body = f.read()
+        await self._respond(writer, 200, body, ctype, head_only)
+
+    async def _websocket(self, reader, writer, headers: dict, peer: str) -> None:
+        key = headers.get("sec-websocket-key")
+        if not key or headers.get("sec-websocket-version") != "13":
+            await self._respond(writer, 400, b"Bad WebSocket request")
+            return
+        writer.write(
+            (
+                "HTTP/1.1 101 Switching Protocols\r\n"
+                "Upgrade: websocket\r\n"
+                "Connection: Upgrade\r\n"
+                f"Sec-WebSocket-Accept: {accept_key(key)}\r\n\r\n"
+            ).encode("latin-1")
+        )
+        client = Client(self._next_id, peer, writer)
+        self._next_id += 1
+        self._clients[client.id] = client
+        try:
+            await self._ws_loop(reader, client)
+        except ProtocolError as e:
+            client.send_raw(close_frame(e.code, e.reason))
+        except (asyncio.IncompleteReadError, ConnectionError, asyncio.TimeoutError):
+            pass
+        finally:
+            self._clients.pop(client.id, None)
+            writer.close()
+            if client.authed:
+                self._peers_changed()
+
+    async def _ws_loop(self, reader, client: Client) -> None:
+        buffer = bytearray()
+        msg_opcode = None
+        while True:
+            timeout = None if client.authed else AUTH_TIMEOUT
+            fin, opcode, payload = await asyncio.wait_for(read_frame(reader), timeout)
+            if opcode == OP_PING:
+                client.send_raw(encode_frame(OP_PONG, payload))
+                continue
+            if opcode == OP_PONG:
+                continue
+            if opcode == OP_CLOSE:
+                client.send_raw(encode_frame(OP_CLOSE, payload[:2]))
+                return
+            if opcode == OP_BINARY:
+                raise ProtocolError(CLOSE_UNSUPPORTED, "text only")
+            if opcode == OP_TEXT:
+                if msg_opcode is not None:
+                    raise ProtocolError(CLOSE_PROTOCOL_ERROR, "expected continuation")
+                msg_opcode, buffer = opcode, bytearray(payload)
+            elif opcode == OP_CONT:
+                if msg_opcode is None:
+                    raise ProtocolError(CLOSE_PROTOCOL_ERROR, "unexpected continuation")
+                buffer += payload
+                if len(buffer) > MAX_MESSAGE_BYTES:
+                    raise ProtocolError(CLOSE_TOO_BIG, "message too big")
+            else:
+                raise ProtocolError(CLOSE_PROTOCOL_ERROR, "unknown opcode")
+            if not fin:
+                continue
+            text, msg_opcode = bytes(buffer), None
+            try:
+                msg = json.loads(text.decode("utf-8"))
+                if not isinstance(msg, dict):
+                    raise ValueError
+            except ValueError:
+                raise ProtocolError(CLOSE_PROTOCOL_ERROR, "invalid JSON")
+            self._dispatch(client, msg)
+
+    def _dispatch(self, client: Client, msg: dict) -> None:
+        if not client.authed:
+            token = msg.get("token")
+            if msg.get("type") == "auth" and isinstance(token, str) and hmac.compare_digest(
+                token.encode("utf-8"), self.get_token().encode("utf-8")
+            ):
+                client.authed = True
+                client.send_raw(encode_frame(OP_TEXT, b'{"type":"hello"}'))
+                self._peers_changed()
+                self.on_authed(client.id)
+                return
+            raise ProtocolError(CLOSE_UNAUTHORIZED, "bad token")
+        if msg.get("type") == "ping":
+            client.send_raw(encode_frame(OP_TEXT, b'{"type":"pong"}'))
+            return
+        self.on_message(client.id, msg)
