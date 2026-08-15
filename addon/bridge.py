@@ -139,3 +139,73 @@ def deck_list(mw) -> list[dict[str, Any]]:
     return out
 
 
+def perform(mw, action: str, arg: Any = None, run_hook: Optional[Callable[[str], None]] = None) -> Optional[str]:
+    """Run one remote action. Returns a short label for desktop feedback, or None.
+
+    Actions that don't fit the current screen (e.g. answering while the question
+    is showing) are ignored rather than guessed at, so a stale phone state can
+    never rate the wrong card.
+    """
+    if action not in KNOWN_ACTIONS:
+        raise ActionError(f"unknown action: {action}")
+    reviewer = mw.reviewer
+
+    if action == "flip":
+        if _reviewing(mw) and reviewer.state == "question":
+            reviewer._getTypedAnswer()
+        return None
+    if action in ANSWERS:
+        if _reviewing(mw) and reviewer.state == "answer":
+            reviewer._answerCard(ANSWERS[action])
+            return action.capitalize()
+        return None
+    if action == "undo":
+        if mw.undo_actions_info().can_undo:
+            mw.undo()
+            return "Undo"
+        return None
+    if action == "study_deck":
+        try:
+            did = int(arg)
+        except (TypeError, ValueError):
+            raise ActionError("study_deck needs a deck id")
+        if not mw.col.decks.get(did, default=False):
+            raise ActionError("unknown deck")
+        mw.col.decks.select(did)
+        mw.moveToState("review")
+        return None
+    if action == "go_decks":
+        mw.moveToState("deckBrowser")
+        return None
+    if action in HOOK_ACTIONS:
+        if run_hook:
+            run_hook(HOOK_ACTIONS[action])
+        return None
+
+    if not _reviewing(mw):
+        return None
+    if action in FLAG_ACTIONS:
+        reviewer.set_flag_on_current_card(FLAG_ACTIONS[action])
+        return "Flag"
+    if action == "mark":
+        reviewer.toggle_mark_on_current_note()
+        return "Mark"
+    if action == "bury":
+        reviewer.bury_current_card()
+        return "Buried"
+    if action == "suspend":
+        reviewer.suspend_current_card()
+        return "Suspended"
+    if action == "replay_audio":
+        reviewer.replayAudio()
+        return None
+    if action in WEB_ACTIONS:
+        reviewer.web.eval(WEB_ACTIONS[action])
+        return None
+    raise ActionError(f"unknown action: {action}")
+
+
+KNOWN_ACTIONS = frozenset(
+    ["flip", "undo", "study_deck", "go_decks", "mark", "bury", "suspend", "replay_audio"]
+    + list(ANSWERS) + list(FLAG_ACTIONS) + list(HOOK_ACTIONS) + list(WEB_ACTIONS)
+)
