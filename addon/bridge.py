@@ -79,3 +79,63 @@ def _intervals(mw) -> list[str]:
         return []
 
 
+def snapshot(mw, include_preview: bool = False) -> dict[str, Any]:
+    state: dict[str, Any] = {
+        "type": "state",
+        "screen": mw.state if mw.state in SCREENS else "other",
+        "deck": "",
+        "can_undo": False,
+    }
+    col = getattr(mw, "col", None)
+    if col is None:
+        return state
+    try:
+        state["deck"] = col.decks.current()["name"]
+    except Exception:
+        pass
+    try:
+        state["can_undo"] = bool(mw.undo_actions_info().can_undo)
+    except Exception:
+        pass
+    if state["screen"] == "review" and _reviewing(mw):
+        card = mw.reviewer.card
+        active, counts = _counts(mw)
+        phase = mw.reviewer.state
+        state.update(
+            phase=phase if phase in ("question", "answer") else "transition",
+            counts=counts,
+            active_queue=active,
+            intervals=_intervals(mw) if phase == "answer" else [],
+            flag=card.user_flag(),
+            marked=card.note().has_tag("marked"),
+        )
+        if include_preview:
+            state["preview"] = plain_text(card.question())
+    elif state["screen"] == "overview":
+        try:
+            state["counts"] = list(col.sched.counts())
+        except Exception:
+            pass
+    return state
+
+
+def deck_list(mw) -> list[dict[str, Any]]:
+    """Flattened deck tree with due counts, in Anki's display order."""
+    out: list[dict[str, Any]] = []
+
+    def walk(node, depth: int) -> None:
+        for child in node.children:
+            out.append(
+                {
+                    "id": child.deck_id,
+                    "name": child.name,
+                    "depth": depth,
+                    "counts": [child.new_count, child.learn_count, child.review_count],
+                }
+            )
+            walk(child, depth + 1)
+
+    walk(mw.col.sched.deck_due_tree(), 0)
+    return out
+
+
