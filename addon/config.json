@@ -1,5 +1,6 @@
 {
   "port": 61335,
+  "https_port": 61336,
   "autostart": true,
   "listen_on_lan": false,
   "desktop_feedback": true,
