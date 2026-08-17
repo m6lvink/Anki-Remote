@@ -43,6 +43,15 @@ class ParseStatusTests(unittest.TestCase):
         self.assertIsNone(tailscale.get_info(cli=os.path.join("no", "such", "tailscale.exe")))
 
 
+class PeerNameTests(unittest.TestCase):
+    def test_maps_peer_ips_to_hostnames(self):
+        data = dict(STATUS, Peer={"k1": {"HostName": "iphone-13", "TailscaleIPs": ["100.91.187.24"]}})
+        names = tailscale.peer_names(json.dumps(data))
+        self.assertEqual(names["100.91.187.24"], "iphone-13")
+        self.assertEqual(names["100.100.119.65"], "desktop-abc")
+        self.assertEqual(tailscale.peer_names("nope"), {})
+
+
 class ServeTests(unittest.TestCase):
     def test_detects_our_proxy_only(self):
         text = json.dumps(SERVE)

@@ -78,6 +78,30 @@ def get_info(cli: Optional[str] = None) -> Optional[TailscaleInfo]:
     return info if info and info.running else None
 
 
+def peer_names(text: str) -> dict[str, str]:
+    """Map each tailnet IP to its device name, from `status --json` output."""
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return {}
+    names: dict[str, str] = {}
+    for peer in list((data.get("Peer") or {}).values()) + [data.get("Self") or {}]:
+        name = peer.get("HostName") or (peer.get("DNSName") or "").split(".")[0]
+        for ip in peer.get("TailscaleIPs") or []:
+            names[ip] = name
+    return names
+
+
+def device_names(cli: Optional[str] = None) -> dict[str, str]:
+    cli = cli or find_cli()
+    if not cli:
+        return {}
+    try:
+        return peer_names(_run([cli, "status", "--json"]).stdout)
+    except (OSError, subprocess.SubprocessError):
+        return {}
+
+
 def lan_ip() -> str:
     """Best-guess LAN address without sending any packets (works offline)."""
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
