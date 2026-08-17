@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Anki Remote">
+  <title>Anki Remote</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <!-- Connect: shown until Anki answers, or when the pairing link is missing/expired -->
+  <main id="connect" class="screen" hidden>
+    <div class="connect-card">
+      <div class="card-rule"></div>
+      <h1>Anki Remote</h1>
+      <p id="connect-status" class="lead">Looking for Anki…</p>
+      <p id="connect-detail" class="muted"></p>
+      <button id="retry" class="btn">Try again now</button>
+    </div>
+    <details class="help">
+      <summary>Can't connect?</summary>
+      <ul>
+        <li>Check that Anki is open on your computer.</li>
+        <li>Check that Tailscale is on, on both this phone and the computer.</li>
+        <li>To pair again, open Anki, go to <b>Tools › Anki Remote…</b> and scan the QR code.</li>
+      </ul>
+      <form id="paste-form">
+        <label for="paste">Or paste the link from Anki</label>
+        <div class="paste-row">
+          <input id="paste" type="url" inputmode="url" autocomplete="off" placeholder="http://100.x.y.z:61335/#t=…">
+          <button class="btn" type="submit">Open</button>
+        </div>
+      </form>
+    </details>
+  </main>
+
+  <!-- Decks: anything other than reviewing -->
+  <main id="decks" class="screen" hidden>
+    <header class="bar">
+      <span class="dot" aria-hidden="true"></span>
+      <h2 id="decks-title">Decks</h2>
+      <button class="icon-btn" data-open-settings aria-label="Settings">
+        <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+      </button>
+    </header>
+    <p id="desk-status" class="status-note"></p>
+    <ul id="deck-list" class="deck-list"></ul>
+    <p id="deck-empty" class="muted center" hidden>No decks yet. Add one in Anki.</p>
+  </main>
+
+  <!-- Review -->
+  <main id="review" class="screen" hidden>
+    <header class="bar">
+      <span class="dot" aria-hidden="true"></span>
+      <h2 id="deck-name" class="deck-name"></h2>
+      <span id="counts" class="counts" aria-label="Cards left: new, learning, review">
+        <span class="n"></span><span class="l"></span><span class="r"></span>
+      </span>
+      <button id="undo" class="icon-btn" aria-label="Undo">
+        <svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+      </button>
+    </header>
+    <p id="preview" class="preview" hidden></p>
+
+    <section id="pad" class="pad" aria-live="polite">
+      <div id="card" class="card">
+        <div class="card-rule"></div>
+        <p class="card-cta"><span class="cta-main">Show answer</span><span class="cta-sub">Tap the card</span></p>
+        <div class="hint hint-left"></div><div class="hint hint-right"></div>
+        <div class="hint hint-up"></div><div class="hint hint-down"></div>
+      </div>
+      <div id="answers" class="answers" hidden>
+        <button data-ease="again" class="ans again"><span class="ivl"></span><span class="lbl">Again</span></button>
+        <button data-ease="hard" class="ans hard"><span class="ivl"></span><span class="lbl">Hard</span></button>
+        <button data-ease="good" class="ans good"><span class="ivl"></span><span class="lbl">Good</span></button>
+        <button data-ease="easy" class="ans easy"><span class="ivl"></span><span class="lbl">Easy</span></button>
+      </div>
+    </section>
+
+    <nav class="tools" aria-label="Card tools">
+      <button data-action="flag_1" id="flag-btn" aria-label="Red flag"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg></button>
+      <button data-action="mark" id="mark-btn" aria-label="Mark note"><svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></button>
+      <button data-action="replay_audio" aria-label="Replay audio"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg></button>
+      <button data-action="page_up" aria-label="Scroll up"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
+      <button data-action="page_down" aria-label="Scroll down"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+      <button id="more-btn" aria-label="More actions"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg></button>
+    </nav>
+  </main>
+
+  <div id="offline" class="offline" hidden>Reconnecting to Anki…</div>
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <dialog id="more" class="sheet">
+    <form method="dialog">
+      <h3>Card</h3>
+      <div class="flag-row">
+        <button value="flag_1" class="flag f1" aria-label="Red flag"></button>
+        <button value="flag_2" class="flag f2" aria-label="Orange flag"></button>
+        <button value="flag_3" class="flag f3" aria-label="Green flag"></button>
+        <button value="flag_4" class="flag f4" aria-label="Blue flag"></button>
+        <button value="flag_5" class="flag f5" aria-label="Pink flag"></button>
+        <button value="flag_6" class="flag f6" aria-label="Turquoise flag"></button>
+        <button value="flag_7" class="flag f7" aria-label="Purple flag"></button>
+      </div>
+      <div class="grid">
+        <button value="bury">Bury</button>
+        <button value="suspend">Suspend</button>
+        <button value="show_hints">Show hints</button>
+        <button value="scroll_up">Nudge up</button>
+        <button value="scroll_down">Nudge down</button>
+        <button value="go_decks">Deck list</button>
+        <button value="settings">Settings</button>
+      </div>
+      <details>
+        <summary>Add-on actions</summary>
+        <div class="grid">
+          <button value="amboss_prev">AMBOSS back</button>
+          <button value="amboss_next">AMBOSS next</button>
+          <button value="amboss_close">AMBOSS close</button>
+          <button value="hook_1">Hook 1</button>
+          <button value="hook_2">Hook 2</button>
+          <button value="hook_3">Hook 3</button>
+        </div>
+      </details>
+      <button value="" class="btn wide">Close</button>
+    </form>
+  </dialog>
+
+  <dialog id="settings" class="sheet">
+    <form method="dialog" id="settings-form">
+      <h3>Settings</h3>
+      <fieldset class="segmented">
+        <legend>Answer with</legend>
+        <label><input type="radio" name="mode" value="buttons"><span>Buttons</span></label>
+        <label><input type="radio" name="mode" value="gestures"><span>Gestures</span></label>
+      </fieldset>
+      <div id="gesture-map" class="map">
+        <label>Tap <select name="g_tap"></select></label>
+        <label>Swipe left <select name="g_left"></select></label>
+        <label>Swipe right <select name="g_right"></select></label>
+        <label>Swipe up <select name="g_up"></select></label>
+        <label>Swipe down <select name="g_down"></select></label>
+        <label>Long press <select name="g_long"></select></label>
+      </div>
+      <label class="row">Vibrate on tap <input type="checkbox" name="haptics" switch></label>
+      <label class="row">Keep screen on <input type="checkbox" name="wake" switch></label>
+      <p id="wake-note" class="muted small" hidden>Needs HTTPS. Turn it on in Anki's Anki Remote window.</p>
+      <label class="row">Ignore taps right after flipping
+        <select name="guard">
+          <option value="0">Off</option><option value="150">0.15 s</option>
+          <option value="250">0.25 s</option><option value="400">0.4 s</option>
+        </select>
+      </label>
+      <label class="row">Theme
+        <select name="theme"><option value="dark">Dark</option><option value="light">Light</option><option value="auto">Match phone</option></select>
+      </label>
+      <button value="" class="btn wide">Done</button>
+      <button type="button" id="forget" class="link danger">Forget this computer</button>
+    </form>
+  </dialog>
+
+  <label id="haptic" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
+
+  <script src="gestures.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
