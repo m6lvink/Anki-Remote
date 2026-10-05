@@ -129,7 +129,7 @@ class Remote:
                 self.ts = info
             self.refresh_dialog()
 
-        mw.taskman.run_in_background(tailscale.get_info, done)
+        mw.taskman.run_in_background(tailscale.get_info, done, uses_collection=False)
 
     # ---- HTTPS via tailscale serve -----------------------------------------------
 
@@ -138,7 +138,7 @@ class Remote:
             self.https = bool(fut.result())
             callback()
 
-        mw.taskman.run_in_background(lambda: tailscale.serve_status(self.https_port(), self.port()), done)
+        mw.taskman.run_in_background(lambda: tailscale.serve_status(self.https_port(), self.port()), done, uses_collection=False)
 
     def set_https(self, on: bool, callback: Callable[[], None]) -> None:
         def task():
@@ -153,7 +153,7 @@ class Remote:
             self.https_error = "" if ok else msg
             callback()
 
-        mw.taskman.run_in_background(task, done)
+        mw.taskman.run_in_background(task, done, uses_collection=False)
 
     def pair_url(self) -> str:
         cfg = self.config()
@@ -220,7 +220,7 @@ class Remote:
                 self.names = fut.result()
                 self.refresh_dialog()
 
-            mw.taskman.run_in_background(tailscale.device_names, done)
+            mw.taskman.run_in_background(tailscale.device_names, done, uses_collection=False)
         self.redraw()
         self.refresh_dialog()
 
