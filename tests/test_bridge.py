@@ -12,6 +12,7 @@ class FakeReviewer:
     def __init__(self, state="question"):
         self.state = state
         self.card = NS(
+            id=7,
             user_flag=lambda: 2,
             note=lambda: NS(has_tag=lambda t: t == "marked"),
             question=lambda: "<style>.x{}</style><div>What is <b>ATP</b>?</div><br>Hint",
@@ -57,6 +58,7 @@ class FakeMW:
         self.selected = None
         decks = {1: {"name": "Default"}, 10: {"name": "Japanese"}}
         self.col = NS(
+            get_card=lambda cid: self.reviewer.card,
             decks=NS(
                 current=lambda: {"name": "Japanese"},
                 get=lambda did, default=False: decks.get(did, default),

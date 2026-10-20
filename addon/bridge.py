@@ -101,13 +101,15 @@ def snapshot(mw, include_preview: bool = False) -> dict[str, Any]:
         card = mw.reviewer.card
         active, counts = _counts(mw)
         phase = mw.reviewer.state
+        # The reviewer's card object isn't reloaded when a flag/mark op lands, so read the DB.
+        fresh = col.get_card(card.id)
         state.update(
             phase=phase if phase in ("question", "answer") else "transition",
             counts=counts,
             active_queue=active,
             intervals=_intervals(mw) if phase == "answer" else [],
-            flag=card.user_flag(),
-            marked=card.note().has_tag("marked"),
+            flag=fresh.user_flag(),
+            marked=fresh.note().has_tag("marked"),
         )
         if include_preview:
             state["preview"] = plain_text(card.question())
