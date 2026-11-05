@@ -169,6 +169,10 @@
     $("#desk-status").textContent = note[state.screen] || "";
     $("#desk-status").hidden = !note[state.screen];
     var list = $("#deck-list");
+    // Rebuilding on every state push would swap buttons out from under a finger mid-tap.
+    var key = JSON.stringify([decks, state.deck]);
+    if (list.dataset.key === key) return;
+    list.dataset.key = key;
     list.textContent = "";
     decks.forEach(function (d) {
       var li = document.createElement("li");
