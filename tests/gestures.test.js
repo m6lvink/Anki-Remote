@@ -53,3 +53,22 @@ test("gesture actions respect card phase", () => {
   assert.equal(G.resolveAction("undo", "question"), "undo");
   assert.equal(G.resolveAction("none", "answer"), null);
 });
+
+test("hidden answer buttons are skipped", () => {
+  const ag = ["again", "good"];
+  assert.equal(G.resolveAction("primary", "answer", ag), "good");
+  assert.equal(G.resolveAction("primary", "answer", ["again", "hard"]), "hard");
+  assert.equal(G.resolveAction("primary", "question", ag), "flip");
+  assert.equal(G.resolveAction("easy", "answer", ag), null);
+  assert.equal(G.resolveAction("easy", "question", ag), null);
+  assert.equal(G.resolveAction("good", "question", ag), "flip");
+  assert.equal(G.resolveAction("undo", "answer", ag), "undo");
+});
+
+test("old settings migrate", () => {
+  assert.deepEqual(G.migrateSettings({ guard: "0" }), { noDouble: false, buttons: ["again", "hard", "good", "easy"] });
+  assert.equal(G.migrateSettings({ guard: "250" }).noDouble, true);
+  assert.equal(G.migrateSettings({ guard: "250", noDouble: false }).noDouble, false);
+  assert.deepEqual(G.migrateSettings({ buttons: ["good", "again", "bogus"] }).buttons, ["again", "good"]);
+  assert.deepEqual(G.migrateSettings({ buttons: [] }).buttons, ["again", "hard", "good", "easy"]);
+});

@@ -40,17 +40,38 @@
     return m ? m[1] : null;
   }
 
-  // What a gesture should send given the card phase. Answer gestures on the
-  // question side flip the card first, like tapping Show Answer.
-  var ANSWERS = { again: 1, hard: 1, good: 1, easy: 1 };
-  function resolveAction(action, phase) {
+  // What a gesture should send given the card phase and which answer buttons
+  // this phone shows. Answer gestures on the question side flip the card first,
+  // like tapping Show Answer; gestures for a hidden button do nothing.
+  var ALL_ANSWERS = ["again", "hard", "good", "easy"];
+  function resolveAction(action, phase, shown) {
+    var on = shown || ALL_ANSWERS;
     if (!action || action === "none") return null;
-    if (action === "primary") return phase === "answer" ? "good" : "flip";
-    if (phase === "question" && ANSWERS[action]) return "flip";
+    if (action === "primary") {
+      if (phase !== "answer") return "flip";
+      return on.indexOf("good") >= 0 ? "good" : on[on.length - 1];
+    }
+    if (ALL_ANSWERS.indexOf(action) >= 0) {
+      if (on.indexOf(action) < 0) return null;
+      if (phase === "question") return "flip";
+    }
     return action;
   }
 
-  var api = { classify: classify, preview: preview, backoff: backoff, tokenFromHash: tokenFromHash, resolveAction: resolveAction };
+  // Fill in saved per-phone settings: older versions stored a tap-guard
+  // delay ("0".."400"), now it's a single on/off switch.
+  function migrateSettings(saved) {
+    var s = Object.assign({}, saved);
+    if (s.guard !== undefined) {
+      if (s.noDouble === undefined) s.noDouble = s.guard !== "0";
+      delete s.guard;
+    }
+    var buttons = Array.isArray(s.buttons) ? ALL_ANSWERS.filter(function (b) { return s.buttons.indexOf(b) >= 0; }) : [];
+    s.buttons = buttons.length ? buttons : ALL_ANSWERS.slice();
+    return s;
+  }
+
+  var api = { classify: classify, preview: preview, backoff: backoff, tokenFromHash: tokenFromHash, resolveAction: resolveAction, migrateSettings: migrateSettings };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Gestures = api;
 })(this);

@@ -9,7 +9,8 @@
   var DEFAULTS = {
     mode: "buttons",
     g_tap: "primary", g_left: "again", g_right: "good", g_up: "easy", g_down: "hard", g_long: "undo",
-    haptics: true, wake: true, guard: "250", theme: "dark",
+    buttons: ["again", "hard", "good", "easy"],
+    haptics: true, wake: true, noDouble: true, theme: "dark",
   };
   var GESTURE_CHOICES = [
     ["primary", "Show answer / Good"], ["again", "Again"], ["hard", "Hard"], ["good", "Good"], ["easy", "Easy"],
@@ -19,7 +20,7 @@
   var LABELS = { again: "Again", hard: "Hard", good: "Good", easy: "Easy", undo: "Undo", flip: "Show answer" };
   var COLORS = { again: "var(--again)", hard: "var(--hard)", good: "var(--good)", easy: "var(--easy)" };
 
-  var settings = Object.assign({}, DEFAULTS, readJSON("ar.settings"));
+  var settings = Object.assign({}, DEFAULTS, G.migrateSettings(readJSON("ar.settings")));
   function readJSON(key) { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch (e) { return {}; } }
   function saveSettings() { localStorage.setItem("ar.settings", JSON.stringify(settings)); applySettings(); }
 
@@ -199,7 +200,7 @@
 
   var guardUntil = 0;
   function startGuard() {
-    var ms = parseInt(settings.guard, 10) || 0;
+    var ms = settings.noDouble ? 250 : 0;
     guardUntil = Date.now() + ms;
     if (!ms) return;
     var a = $("#answers");
@@ -225,9 +226,14 @@
     card.hidden = useButtons;
     card.classList.remove("flipping");
     card.classList.toggle("busy", state.phase === "transition");
-    $("#answers").hidden = !useButtons;
+    var answers = $("#answers");
+    answers.hidden = !useButtons;
+    answers.style.setProperty("--n", settings.buttons.length);
     var ivl = state.intervals || [];
-    $$(".ans").forEach(function (b, i) { b.querySelector(".ivl").textContent = ivl[i] || ""; });
+    $$(".ans").forEach(function (b, i) {
+      b.hidden = settings.buttons.indexOf(b.dataset.ease) < 0;
+      b.querySelector(".ivl").textContent = ivl[i] || "";
+    });
 
     var main = card.querySelector(".cta-main"), sub = card.querySelector(".cta-sub");
     if (settings.mode === "gestures") {
@@ -235,7 +241,7 @@
       sub.textContent = answer ? "Swipe or tap" : "Tap or swipe";
       ["left", "right", "up", "down"].forEach(function (dir) {
         var act = settings["g_" + dir];
-        var label = LABELS[act] || "";
+        var label = G.resolveAction(act, "answer", settings.buttons) ? LABELS[act] || "" : "";
         var idx = ["again", "hard", "good", "easy"].indexOf(act);
         if (answer && idx >= 0 && ivl[idx]) label += "\n" + ivl[idx];
         card.querySelector(".hint-" + dir).textContent = label;
@@ -283,7 +289,7 @@
       if (!p) { delete card.dataset.drag; return; }
       card.dataset.drag = p.dir;
       card.style.setProperty("--p", p.progress);
-      var target = settings["g_" + p.dir];
+      var target = G.resolveAction(settings["g_" + p.dir], "answer", settings.buttons);
       card.style.setProperty("--drag-color", COLORS[target] || "var(--muted)");
       if (p.progress >= 1) card.querySelector(".hint-" + p.dir).classList.add("lit");
     });
@@ -295,7 +301,7 @@
       $$(".hint").forEach(function (h) { h.classList.remove("lit"); });
       if (!g || !state) return;
       if (settings.mode !== "gestures") { if (g === "tap") act("flip"); return; }
-      act(G.resolveAction(settings["g_" + g], state.phase));
+      act(G.resolveAction(settings["g_" + g], state.phase, settings.buttons));
     }
     card.addEventListener("pointerup", function (e) { end(e, false); });
     card.addEventListener("pointercancel", function (e) { end(e, true); });
@@ -319,13 +325,20 @@
   // ---- settings sheet -------------------------------------------------------------
 
   var form = $("#settings-form");
-  form.querySelectorAll("#gesture-map select").forEach(function (sel) {
-    GESTURE_CHOICES.forEach(function (c) {
-      var o = document.createElement("option");
-      o.value = c[0]; o.textContent = c[1];
-      sel.append(o);
+  // Swipe choices leave out answer buttons this phone hides.
+  function fillSwipeChoices() {
+    form.querySelectorAll("#gesture-map select").forEach(function (sel) {
+      sel.textContent = "";
+      GESTURE_CHOICES.forEach(function (c) {
+        if (COLORS[c[0]] && settings.buttons.indexOf(c[0]) < 0) return;
+        var o = document.createElement("option");
+        o.value = c[0]; o.textContent = c[1];
+        sel.append(o);
+      });
+      var want = settings[sel.name];
+      sel.value = G.resolveAction(want, "answer", settings.buttons) || want === "none" ? want : "none";
     });
-  });
+  }
   function fillForm() {
     Object.keys(DEFAULTS).forEach(function (k) {
       var el = form.elements[k];
@@ -334,15 +347,31 @@
       else if (el.type === "checkbox") el.checked = !!settings[k];
       else el.value = settings[k];
     });
+    form.querySelectorAll("[name=btn]").forEach(function (c) { c.checked = settings.buttons.indexOf(c.value) >= 0; });
+    fillSwipeChoices();
     $("#gesture-map").hidden = settings.mode !== "gestures";
     $("#wake-note").hidden = !!(window.isSecureContext && navigator.wakeLock);
   }
   form.addEventListener("change", function (e) {
     var el = e.target;
+    if (el.name === "btn") {
+      var picked = [];
+      form.querySelectorAll("[name=btn]").forEach(function (c) { if (c.checked) picked.push(c.value); });
+      if (!picked.length) { el.checked = true; toast("Keep at least one button"); return; }
+      settings.buttons = picked;
+      fillSwipeChoices();
+      saveSettings();
+      return;
+    }
     settings[el.name] = el.type === "checkbox" ? el.checked : el.value;
     $("#gesture-map").hidden = settings.mode !== "gestures";
     saveSettings();
     if (el.name === "wake") settings.wake ? acquireWakeLock() : releaseWakeLock();
+  });
+  $("#preset-ag").addEventListener("click", function () {
+    settings.buttons = ["again", "good"];
+    saveSettings();
+    fillForm();
   });
   $$("[data-open-settings]").forEach(function (b) {
     b.addEventListener("click", function () { fillForm(); $("#settings").showModal(); });
