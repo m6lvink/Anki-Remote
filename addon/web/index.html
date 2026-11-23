@@ -136,31 +136,48 @@
   <dialog id="settings" class="sheet">
     <form method="dialog" id="settings-form">
       <h3>Settings</h3>
-      <fieldset class="segmented">
-        <legend>Answer with</legend>
-        <label><input type="radio" name="mode" value="buttons"><span>Buttons</span></label>
-        <label><input type="radio" name="mode" value="gestures"><span>Gestures</span></label>
+
+      <fieldset class="group">
+        <legend>Answer buttons</legend>
+        <div class="chips">
+          <label class="chip again"><input type="checkbox" name="btn" value="again"><span>Again</span></label>
+          <label class="chip hard"><input type="checkbox" name="btn" value="hard"><span>Hard</span></label>
+          <label class="chip good"><input type="checkbox" name="btn" value="good"><span>Good</span></label>
+          <label class="chip easy"><input type="checkbox" name="btn" value="easy"><span>Easy</span></label>
+        </div>
+        <p class="muted small">Only the ones you pick show up on this phone.
+          <button type="button" id="preset-ag" class="inline-link">Just Again and Good</button>,
+          popular for language decks.</p>
       </fieldset>
-      <div id="gesture-map" class="map">
-        <label>Tap <select name="g_tap"></select></label>
-        <label>Swipe left <select name="g_left"></select></label>
-        <label>Swipe right <select name="g_right"></select></label>
-        <label>Swipe up <select name="g_up"></select></label>
-        <label>Swipe down <select name="g_down"></select></label>
-        <label>Long press <select name="g_long"></select></label>
-      </div>
+
+      <fieldset class="group">
+        <legend>How to answer</legend>
+        <div class="segmented">
+          <label><input type="radio" name="mode" value="buttons"><span>Tap buttons</span></label>
+          <label><input type="radio" name="mode" value="gestures"><span>Swipe</span></label>
+        </div>
+        <details id="gesture-map">
+          <summary>Change what each swipe does</summary>
+          <div class="map">
+            <label>Tap <select name="g_tap"></select></label>
+            <label>Long press <select name="g_long"></select></label>
+            <label>Swipe left <select name="g_left"></select></label>
+            <label>Swipe right <select name="g_right"></select></label>
+            <label>Swipe up <select name="g_up"></select></label>
+            <label>Swipe down <select name="g_down"></select></label>
+          </div>
+        </details>
+      </fieldset>
+
       <label class="row">Vibrate on tap <input type="checkbox" name="haptics" switch></label>
       <label class="row">Keep screen on <input type="checkbox" name="wake" switch></label>
-      <p id="wake-note" class="muted small" hidden>Needs HTTPS. Turn it on in Anki's Anki Remote window.</p>
-      <label class="row">Ignore taps right after flipping
-        <select name="guard">
-          <option value="0">Off</option><option value="150">0.15 s</option>
-          <option value="250">0.25 s</option><option value="400">0.4 s</option>
-        </select>
-      </label>
+      <p id="wake-note" class="muted small" hidden>Only works over HTTPS. Turn it on in Anki: Tools › Anki Remote… › Turn on HTTPS.</p>
+      <label class="row"><span>Prevent double taps<span class="muted small block">Ignores taps for a moment after the answer appears</span></span>
+        <input type="checkbox" name="noDouble" switch></label>
       <label class="row">Theme
         <select name="theme"><option value="dark">Dark</option><option value="light">Light</option><option value="auto">Match phone</option></select>
       </label>
+      <a class="help-link" href="https://m6lvink.github.io/Anki-Remote/#customize" target="_blank" rel="noopener">Guide to every setting</a>
       <button value="" class="btn wide">Done</button>
       <button type="button" id="forget" class="link danger">Forget this computer</button>
     </form>

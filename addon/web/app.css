@@ -136,7 +136,7 @@ body:not(.gestures) .hint { display: none; }
 body.gestures .cta-main { font-size: 24px; }
 
 /* ---- answer columns ---- */
-.answers { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.answers { flex: 1; display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); gap: 8px; }
 .ans {
   --c: var(--good);
   border: 0;
@@ -251,3 +251,20 @@ select { background: var(--raised); border: 0; border-radius: 10px; padding: 10p
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* ---- settings: groups, answer-button chips ---- */
+.group { border: 0; padding: 0; margin: 0 0 18px; }
+.group legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
+.group > p { margin: 8px 0 0; line-height: 1.45; }
+.chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.chip input { position: absolute; opacity: 0; }
+.chip span {
+  display: block; text-align: center; padding: 12px 4px; border-radius: 10px; font-weight: 600;
+  color: var(--muted); background: var(--raised); box-shadow: inset 0 0 0 1px var(--rule);
+}
+.chip input:checked + span { color: var(--c); background: color-mix(in srgb, var(--c) 16%, var(--surface)); box-shadow: inset 0 3px 0 var(--c); }
+.chip input:focus-visible + span { outline: 2px solid var(--easy); outline-offset: 2px; }
+.inline-link { background: none; border: 0; padding: 0; color: var(--text); text-decoration: underline; text-underline-offset: 3px; font: inherit; }
+#gesture-map .map { margin-top: 4px; }
+.block { display: block; margin-top: 2px; }
+.help-link { display: block; padding: 14px 0 0; color: var(--muted); text-underline-offset: 3px; }
