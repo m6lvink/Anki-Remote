@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Anki Remote: review Anki from your phone</title>
+  <meta name="description" content="An Anki add-on that turns your phone into a remote for desktop Anki. Works over Tailscale, pairs once, and lets you choose which answer buttons you see.">
+  <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the guide</a>
+
+  <header class="top">
+    <a class="brand" href="#"><img src="img/icon.svg" alt="" width="28" height="28">Anki Remote</a>
+    <nav class="top-links" aria-label="Project">
+      <a href="https://github.com/m6lvink/Anki-Remote">Source on GitHub</a>
+      <a href="https://github.com/m6lvink/Anki-Remote/releases">Download</a>
+    </nav>
+  </header>
+
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="card">
+      <h1 id="hero-title">Your phone is the remote. Anki stays on the computer.</h1>
+      <div class="ruled">
+      <p class="lede">Flip cards and grade them from bed, the couch or a treadmill. Anki Remote is an add-on for desktop Anki that serves a small web app to your phone over Tailscale. You pair once, add it to your home screen, and it reconnects whenever Anki is open.</p>
+      <p class="cta">
+        <a class="button" href="#install">Set it up</a>
+        <a class="button quiet" href="#customize">Customize it</a>
+      </p>
+      </div>
+    </div>
+    <figure class="phones">
+      <img class="phone back" src="img/answer-four.png" alt="Phone showing four answer buttons, Again, Hard, Good and Easy, each with its next interval" width="390" height="844">
+      <img class="phone front" src="img/answer-two.png" alt="The same card with only Again and Good shown as two large buttons" width="390" height="844">
+      <figcaption>All four answer buttons, or just the two you use.</figcaption>
+    </figure>
+  </section>
+
+  <div class="layout">
+    <nav class="toc" aria-label="On this page">
+      <p class="toc-title">On this page</p>
+      <ol>
+        <li><a href="#install">Install</a></li>
+        <li><a href="#tailscale">Tailscale</a></li>
+        <li><a href="#pair">Pair your phone</a></li>
+        <li><a href="#review">Reviewing</a></li>
+        <li><a href="#customize">Customize</a></li>
+        <li><a href="#computer">Computer settings</a></li>
+        <li><a href="#https">HTTPS</a></li>
+        <li><a href="#trouble">Troubleshooting</a></li>
+        <li><a href="#developers">For add-on developers</a></li>
+      </ol>
+    </nav>
+
+    <main id="main">
+      <section id="install">
+        <h2>Install</h2>
+        <p>You need Anki 25.02 or newer on Windows, macOS or Linux.</p>
+        <ol class="steps">
+          <li><strong>From AnkiWeb:</strong> in Anki, open <kbd>Tools › Add-ons › Get Add-ons…</kbd> and paste the code from the add-on's AnkiWeb page.</li>
+          <li><strong>Or from a file:</strong> download <code>anki_remote.ankiaddon</code> from the <a href="https://github.com/m6lvink/Anki-Remote/releases">releases page</a>, then choose <kbd>Tools › Add-ons › Install from file…</kbd>.</li>
+          <li>Restart Anki. A <b>Remote</b> link appears in the top toolbar.</li>
+        </ol>
+      </section>
+
+      <section id="tailscale">
+        <h2>Tailscale</h2>
+        <p><a href="https://tailscale.com">Tailscale</a> gives each of your devices a private address that works from anywhere, so the remote works on mobile data or someone else's Wi-Fi without opening anything to the internet. It's free for personal use.</p>
+        <ol class="steps">
+          <li>Install Tailscale on the computer that runs Anki and on your phone.</li>
+          <li>Sign in to the same account on both. The Tailscale app should say <i>Connected</i>.</li>
+        </ol>
+        <p class="aside">No Tailscale? You can use your home Wi-Fi instead. See <a href="#computer"><code>listen_on_lan</code></a> under computer settings.</p>
+      </section>
+
+      <section id="pair">
+        <h2>Pair your phone</h2>
+        <ol class="steps">
+          <li>In Anki, click <b>Remote</b> in the toolbar, or press <kbd>Ctrl+Shift+R</kbd>. You can also use <kbd>Tools › Anki Remote…</kbd>.</li>
+          <li>Scan the QR code with your phone's camera and open the link.</li>
+          <li>Add it to your home screen so you never scan again:
+            <ul>
+              <li><b>iPhone or iPad (Safari):</b> tap Share, then <i>Add to Home Screen</i>.</li>
+              <li><b>Android (Chrome):</b> tap ⋮, then <i>Add to Home screen</i> or <i>Install app</i>.</li>
+            </ul>
+          </li>
+        </ol>
+        <p>From then on, open the icon. The phone finds Anki by itself whenever Anki is open, and the toolbar shows <b>Remote ✓</b> while a phone is connected.</p>
+        <p class="aside">The link holds a private pairing key, so only devices that scanned it can control your Anki. To lock out every phone, click <b>Reset pairing</b> in the same window and scan the new code.</p>
+      </section>
+
+      <section id="review">
+        <h2>Reviewing</h2>
+        <div class="split">
+          <div>
+            <p>The phone mirrors whatever Anki is doing. When Anki shows the deck list, the phone shows your decks with their due counts; tap one to start. When Anki is reviewing, the phone shows the review screen.</p>
+            <p>Tap the card to show the answer, then pick a button. Each button shows the interval Anki will give the card, exactly as on the desktop.</p>
+            <p>The bar along the bottom has the card tools: flag, mark, replay audio, and scroll up or down for long cards. <b>⋯</b> opens the rest: all seven flags, bury, suspend, show hints, back to the deck list, and settings. The arrow at the top right is undo.</p>
+          </div>
+          <figure class="shot"><img src="img/decks.png" alt="Deck list on the phone with new, learning and review counts for each deck" width="390" height="844" loading="lazy"></figure>
+        </div>
+      </section>
+
+      <section id="customize">
+        <h2>Customize</h2>
+        <p>Open settings with the sliders icon on the deck list, or <b>⋯ › Settings</b> while reviewing. Settings are saved on each phone, so your iPad and your phone can be set up differently. Nothing here changes your cards or Anki's scheduling.</p>
+
+        <div class="split">
+          <dl class="settings-list">
+            <dt>Answer buttons</dt>
+            <dd>Pick which of <span class="c again">Again</span>, <span class="c hard">Hard</span>, <span class="c good">Good</span> and <span class="c easy">Easy</span> appear. Tap <b>Just Again and Good</b> for the pass/fail setup that's popular for language decks. The buttons you keep get wider, which makes them easier to hit without looking. At least one has to stay on.</dd>
+            <dt>How to answer</dt>
+            <dd><b>Tap buttons</b> shows big answer buttons once the answer is visible. <b>Swipe</b> turns the whole card into a gesture pad: swipe left for Again, right for Good, and tap to show the answer.</dd>
+            <dt>Change what each swipe does</dt>
+            <dd>Only in Swipe mode. Assign tap, long press and each swipe direction to any action, including undo, flag or replay audio. Answers you've hidden aren't offered.</dd>
+            <dt>Vibrate on tap</dt>
+            <dd>A short buzz for each action. Works in Chrome on Android, and in Safari on iOS 18 or later.</dd>
+            <dt>Keep screen on</dt>
+            <dd>Stops the phone from dimming while you review. This needs <a href="#https">HTTPS</a>.</dd>
+            <dt>Prevent double taps</dt>
+            <dd>Ignores taps for a quarter of a second after the answer appears, so a quick double tap on the card doesn't grade it by accident.</dd>
+            <dt>Theme</dt>
+            <dd>Dark (true black, easy on OLED screens at night), light, or match the phone.</dd>
+            <dt>Forget this computer</dt>
+            <dd>Removes the pairing from this phone. Scan the QR code again to reconnect.</dd>
+          </dl>
+          <figure class="shot sticky"><img src="img/settings.png" alt="The phone settings sheet with answer-button chips, a Tap buttons or Swipe choice, and switches" width="390" height="844" loading="lazy"></figure>
+        </div>
+
+        <h3>Only Again and Good</h3>
+        <p>Many people grade language cards as pass or fail. In <b>Answer buttons</b>, tap <b>Just Again and Good</b>. In Swipe mode, the up and down swipes stop doing anything, so there's nothing to hit by mistake. Anki still schedules each card exactly as you grade it. The other buttons are only hidden on the phone.</p>
+
+        <h3>Swipe mode</h3>
+        <div class="split">
+          <div>
+            <p>Swipe mode shows each direction's answer and interval at the edge of the card. As you drag, the card tints with the colour of the answer you're heading for, and it only commits once you've dragged far enough. Let go early to cancel.</p>
+            <p>The default map:</p>
+            <table class="map">
+              <tr><th scope="row">Tap</th><td>Show answer, then Good</td></tr>
+              <tr><th scope="row">Swipe left</th><td><span class="c again">Again</span></td></tr>
+              <tr><th scope="row">Swipe right</th><td><span class="c good">Good</span></td></tr>
+              <tr><th scope="row">Swipe up</th><td><span class="c easy">Easy</span></td></tr>
+              <tr><th scope="row">Swipe down</th><td><span class="c hard">Hard</span></td></tr>
+              <tr><th scope="row">Long press</th><td>Undo</td></tr>
+            </table>
+          </div>
+          <figure class="shot"><img src="img/swipe.png" alt="Swipe mode: the card shows Again on the left, Good on the right, Easy at the top and Hard at the bottom, each with its interval" width="390" height="844" loading="lazy"></figure>
+        </div>
+      </section>
+
+      <section id="computer">
+        <h2>Computer settings</h2>
+        <p>These live in Anki: <kbd>Tools › Add-ons</kbd>, select <b>Anki Remote</b>, then <b>Config</b>. Restart Anki after changing them.</p>
+        <div class="table-wrap">
+          <table class="config">
+            <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
+            <tbody>
+              <tr><td><code>port</code></td><td><code>61335</code></td><td>The port in the phone link. It never changes, so saved links keep working. Change it only if another program uses it.</td></tr>
+              <tr><td><code>https_port</code></td><td><code>61336</code></td><td>The port used when HTTPS is on. Kept separate so it never replaces anything else you serve.</td></tr>
+              <tr><td><code>autostart</code></td><td><code>true</code></td><td>Start the remote when your profile opens, so the phone can reconnect without you doing anything.</td></tr>
+              <tr><td><code>listen_on_lan</code></td><td><code>false</code></td><td>Also accept phones on your local Wi-Fi. Turn this on if you don't use Tailscale; the pairing key is still required. Leave it off on public Wi-Fi.</td></tr>
+              <tr><td><code>desktop_feedback</code></td><td><code>true</code></td><td>Show a small note on the computer, like "Good", when the phone answers.</td></tr>
+              <tr><td><code>keep_desktop_awake</code></td><td><code>true</code></td><td>Keep the computer's display on while a phone is connected.</td></tr>
+              <tr><td><code>send_card_preview</code></td><td><code>false</code></td><td>Show a short text preview of the question on the phone, so you can check which card you're on without looking up.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="https">
+        <h2>HTTPS (optional)</h2>
+        <p>Plain <code>http://</code> works for reviewing. Phones only allow a few features on secure pages, though: keeping the screen on, the full home-screen app, and loading instantly after the first visit. Tailscale can give your computer a real certificate:</p>
+        <ol class="steps">
+          <li>In the <a href="https://login.tailscale.com/admin/dns">Tailscale admin console</a>, turn on <b>MagicDNS</b> and <b>HTTPS Certificates</b>.</li>
+          <li>In Anki's Anki Remote window, click <b>Turn on HTTPS</b>.</li>
+          <li>Scan the new QR code and add it to your home screen again.</li>
+        </ol>
+        <p>The link becomes <code>https://your-computer.your-tailnet.ts.net:61336/</code>. Behind the scenes this runs <code>tailscale serve</code> on its own port, so anything else you serve on 443 or 8443 is left alone. <b>Turn off HTTPS</b> in the same window undoes it.</p>
+      </section>
+
+      <section id="trouble">
+        <h2>Troubleshooting</h2>
+        <dl class="faq">
+          <dt>The phone says "Looking for Anki…"</dt>
+          <dd>Check that Anki is open and that Tailscale shows <i>Connected</i> on both devices. The Anki Remote window shows the address it's using.</dd>
+          <dt>The window says Tailscale isn't running</dt>
+          <dd>Start Tailscale on the computer. The add-on checks again every 30 seconds and switches over by itself.</dd>
+          <dt>"Couldn't start the remote on port 61335"</dt>
+          <dd>Another program, or a second copy of Anki, is using that port. Change <code>port</code> in the <a href="#computer">computer settings</a>.</dd>
+          <dt>"This link has expired"</dt>
+          <dd>Someone clicked <b>Reset pairing</b>. Scan the new QR code.</dd>
+          <dt>HTTPS won't turn on</dt>
+          <dd>Turn on HTTPS Certificates in the Tailscale admin console. The window shows the exact message Tailscale returned.</dd>
+          <dt>Keep screen on does nothing</dt>
+          <dd>It needs HTTPS. Use the <code>https://</code> link from the pairing window.</dd>
+        </dl>
+      </section>
+
+      <section id="developers">
+        <h2>For add-on developers</h2>
+        <p>The phone's <b>⋯ › Add-on actions</b> menu has three hook buttons. Each calls <code>anki.hooks.runHook("AnkiRemote.hook1")</code> (and <code>hook2</code>, <code>hook3</code>), so your add-on can respond:</p>
+<pre><code>from anki.hooks import addHook
+
+def on_remote_hook():
+    ...  # runs on Anki's main thread
+
+addHook("AnkiRemote.hook1", on_remote_hook)</code></pre>
+        <p>The source, tests and a fake-Anki dev server for working on the phone app are on <a href="https://github.com/m6lvink/Anki-Remote">GitHub</a>.</p>
+      </section>
+    </main>
+  </div>
+
+  <footer class="foot">
+    <p>Anki Remote is MIT licensed. Inspired by <a href="https://github.com/TheDabblingDuck/ankimote">AnkiMote</a>. Not affiliated with Anki or Tailscale.</p>
+  </footer>
+</body>
+</html>
