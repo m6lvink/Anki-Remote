@@ -270,6 +270,7 @@
     } else {
       buzz("tap");
       if (action === "undo") toast("Undo");
+      if (action === "sync") toast("Syncing…");
     }
     if (send({ type: "action", action: action })) render();
   }
@@ -322,6 +323,7 @@
     b.addEventListener("click", function () { act(b.dataset.action); });
   });
   $("#undo").addEventListener("click", function () { act("undo"); });
+  $$("[data-sync]").forEach(function (b) { b.addEventListener("click", function () { act("sync"); }); });
   $("#more-btn").addEventListener("click", function () { buzz("tap"); $("#more").showModal(); });
   $("#more").addEventListener("close", function () {
     var v = $("#more").returnValue;
