@@ -28,7 +28,7 @@ AnkiMote stopped working for Tailscale users and hasn't been updated since 2020:
 - **Pair once.** The QR code holds a stable link with a secret token. Bookmark it or add it to your home screen and you never scan again.
 - **Follows Anki.** Start reviewing on the desktop and the phone switches to the review screen. Go back to the deck list and it shows your decks with due counts.
 - **Your buttons.** Show all four answer buttons with their intervals (`<1m`, `6m`, `1d`, `4d`), or only the ones you use, like **Again + Good** for language decks. Or switch to swipe mode and map each swipe yourself.
-- **Card tools.** Sync, undo, flags, mark, bury, suspend, replay audio, scroll, reveal hints, and the AMBOSS controls from AnkiMote.
+- **Card tools.** Sync, undo, flags, mark, bury, suspend, replay audio, scroll and reveal hints.
 - **Made for phones.** Thumb-zone layout, true-black dark mode (light and auto too), haptics on Android and iOS 18+, keep-screen-on, landscape layout, and a guard against double taps right after flipping.
 - **Desktop niceties.** Toolbar badge (`Remote ✓` when a phone is connected), a small "Good" tooltip on the desktop when you answer from the phone, and the display stays awake while a phone is connected.
 
@@ -88,10 +88,6 @@ Phone (**⋯ › Settings**, saved on each device):
 Hiding a button only changes the phone. Anki still schedules each card exactly as you grade it. The [guide](https://m6lvink.github.io/Anki-Remote/#customize) walks through each setting.
 
 To unpair every phone, click **Reset pairing** in the desktop window. This makes a new link.
-
-### For other add-on authors
-
-The phone's **Hook 1-3** actions call `anki.hooks.runHook("AnkiRemote.hook1")` (and `hook2`, `hook3`), so your add-on can react to them.
 
 ## Troubleshooting
 

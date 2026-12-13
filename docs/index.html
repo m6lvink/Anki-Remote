@@ -49,7 +49,7 @@
         <li><a href="#computer">Computer settings</a></li>
         <li><a href="#https">HTTPS</a></li>
         <li><a href="#trouble">Troubleshooting</a></li>
-        <li><a href="#developers">For add-on developers</a></li>
+        <li><a href="#developers">For developers</a></li>
       </ol>
     </nav>
 
@@ -198,14 +198,7 @@
       </section>
 
       <section id="developers">
-        <h2>For add-on developers</h2>
-        <p>The phone's <b>⋯ › Add-on actions</b> menu has three hook buttons. Each calls <code>anki.hooks.runHook("AnkiRemote.hook1")</code> (and <code>hook2</code>, <code>hook3</code>), so your add-on can respond:</p>
-<pre><code>from anki.hooks import addHook
-
-def on_remote_hook():
-    ...  # runs on Anki's main thread
-
-addHook("AnkiRemote.hook1", on_remote_hook)</code></pre>
+        <h2>For developers</h2>
         <p>The source, tests and a fake-Anki dev server for working on the phone app are on <a href="https://github.com/m6lvink/Anki-Remote">GitHub</a>.</p>
       </section>
     </main>
