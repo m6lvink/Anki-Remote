@@ -305,6 +305,7 @@ for hook in (
     gui_hooks.reviewer_did_show_answer,
     gui_hooks.reviewer_will_end,
     gui_hooks.undo_state_did_change,
+    gui_hooks.sync_did_finish,
 ):
     hook.append(remote.push_state)
 gui_hooks.operation_did_execute.append(remote.on_op)
