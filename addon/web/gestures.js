@@ -66,6 +66,8 @@
       if (s.noDouble === undefined) s.noDouble = s.guard !== "0";
       delete s.guard;
     }
+    // ponytail: one-time switch to the new Swipe default for anything saved before v2.
+    if (!s.v) { s.mode = "gestures"; s.v = 2; }
     var buttons = Array.isArray(s.buttons) ? ALL_ANSWERS.filter(function (b) { return s.buttons.indexOf(b) >= 0; }) : [];
     s.buttons = buttons.length ? buttons : ALL_ANSWERS.slice();
     return s;

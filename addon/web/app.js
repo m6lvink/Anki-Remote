@@ -7,7 +7,7 @@
   // ---- settings (per device) -----------------------------------------------------
 
   var DEFAULTS = {
-    mode: "buttons",
+    mode: "gestures", v: 2,
     g_tap: "primary", g_left: "again", g_right: "good", g_up: "easy", g_down: "hard", g_long: "undo",
     buttons: ["again", "hard", "good", "easy"],
     haptics: true, wake: true, noDouble: true, theme: "dark",
@@ -269,6 +269,7 @@
       card.classList.add("flipping");
     } else {
       buzz("tap");
+      if (action === "undo") toast("Undo");
     }
     if (send({ type: "action", action: action })) render();
   }
@@ -277,8 +278,14 @@
   (function bindCard() {
     var card = $("#card");
     var start = null;
+    // ponytail: a fingertip aimed at the tool bar often lands on the card's edge, so taps
+    // that start this close to the bar are ignored; swipes from there still count.
+    function nearTools(x, y) {
+      var r = $(".tools").getBoundingClientRect(), m = 32;
+      return x > r.left - m && x < r.right + m && y > r.top - m && y < r.bottom + m;
+    }
     card.addEventListener("pointerdown", function (e) {
-      start = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId };
+      start = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId, edge: nearTools(e.clientX, e.clientY) };
       card.setPointerCapture(e.pointerId);
       acquireWakeLock();
     });
@@ -296,6 +303,7 @@
     function end(e, cancelled) {
       if (!start) return;
       var g = cancelled ? null : G.classify(e.clientX - start.x, e.clientY - start.y, Date.now() - start.t);
+      if (start.edge && (g === "tap" || g === "long")) g = null;
       start = null;
       delete card.dataset.drag;
       $$(".hint").forEach(function (h) { h.classList.remove("lit"); });

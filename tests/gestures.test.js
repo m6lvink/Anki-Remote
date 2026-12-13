@@ -66,9 +66,15 @@ test("hidden answer buttons are skipped", () => {
 });
 
 test("old settings migrate", () => {
-  assert.deepEqual(G.migrateSettings({ guard: "0" }), { noDouble: false, buttons: ["again", "hard", "good", "easy"] });
+  assert.deepEqual(G.migrateSettings({ guard: "0" }), { noDouble: false, mode: "gestures", v: 2, buttons: ["again", "hard", "good", "easy"] });
   assert.equal(G.migrateSettings({ guard: "250" }).noDouble, true);
   assert.equal(G.migrateSettings({ guard: "250", noDouble: false }).noDouble, false);
   assert.deepEqual(G.migrateSettings({ buttons: ["good", "again", "bogus"] }).buttons, ["again", "good"]);
   assert.deepEqual(G.migrateSettings({ buttons: [] }).buttons, ["again", "hard", "good", "easy"]);
+});
+
+test("swipe becomes the default once, later choices stick", () => {
+  assert.equal(G.migrateSettings({ mode: "buttons" }).mode, "gestures");
+  assert.equal(G.migrateSettings({ mode: "buttons", v: 2 }).mode, "buttons");
+  assert.equal(G.migrateSettings({}).v, 2);
 });
