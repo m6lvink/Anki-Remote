@@ -206,6 +206,26 @@ class Remote:
         self._push_pending = True
         QTimer.singleShot(60, self._flush_state)
 
+    def on_op(self, *_args: Any, **_kwargs: Any) -> None:
+        self.push_state()
+        if self.peers:
+            # Run after Anki's own handler has marked the screen as needing a redraw.
+            QTimer.singleShot(0, self._refresh_screen)
+
+    def _refresh_screen(self) -> None:
+        """Anki postpones redrawing after changes like undo until its window is focused
+        again, which is never while you're on the phone, so redraw now."""
+        screen = {"review": mw.reviewer, "overview": mw.overview, "deckBrowser": mw.deckBrowser}.get(mw.state)
+        if not screen or not getattr(screen, "_refresh_needed", None):
+            return
+        try:
+            screen.refresh_if_needed()
+            if hasattr(mw, "fade_in_webview"):
+                mw.fade_in_webview()
+        except Exception as e:
+            print("Anki Remote: redraw failed", repr(e))
+        self.push_state()
+
     def _flush_state(self) -> None:
         self._push_pending = False
         if self.srv and mw.col:
@@ -284,10 +304,10 @@ for hook in (
     gui_hooks.reviewer_did_show_question,
     gui_hooks.reviewer_did_show_answer,
     gui_hooks.reviewer_will_end,
-    gui_hooks.operation_did_execute,
     gui_hooks.undo_state_did_change,
 ):
     hook.append(remote.push_state)
+gui_hooks.operation_did_execute.append(remote.on_op)
 
 _action = QAction("Anki Remote…", mw)
 _action.setShortcut(QKeySequence("Ctrl+Shift+R"))
