@@ -4,6 +4,8 @@ Review your Anki cards from your phone while desktop Anki does the work. Built f
 
 Use it in bed, on a treadmill, or anywhere away from the keyboard. The phone shows your deck, the card counts and the next interval on each answer button, and it follows whatever screen Anki is on.
 
+**Guide:** setup and every setting, with screenshots, at <https://m6lvink.github.io/Anki-Remote/>.
+
 A modern rewrite inspired by [AnkiMote](https://github.com/TheDabblingDuck/ankimote).
 
 ## Why another remote?
@@ -25,15 +27,17 @@ AnkiMote stopped working for Tailscale users and hasn't been updated since 2020:
 
 - **Pair once.** The QR code holds a stable link with a secret token. Bookmark it or add it to your home screen and you never scan again.
 - **Follows Anki.** Start reviewing on the desktop and the phone switches to the review screen. Go back to the deck list and it shows your decks with due counts.
-- **Two ways to answer.** Four big buttons that show each interval (`<1m · 6m · 1d · 4d`), or a gesture pad with swipes, taps and long-press you can map yourself.
+- **Your buttons.** Show all four answer buttons with their intervals (`<1m`, `6m`, `1d`, `4d`), or only the ones you use, like **Again + Good** for language decks. Or switch to swipe mode and map each swipe yourself.
 - **Card tools.** Undo, flags, mark, bury, suspend, replay audio, scroll, reveal hints, and the AMBOSS controls from AnkiMote.
 - **Made for phones.** Thumb-zone layout, true-black dark mode (light and auto too), haptics on Android and iOS 18+, keep-screen-on, landscape layout, and a guard against double taps right after flipping.
 - **Desktop niceties.** Toolbar badge (`Remote ✓` when a phone is connected), a small "Good" tooltip on the desktop when you answer from the phone, and the display stays awake while a phone is connected.
 
 ## Install
 
-1. Download `anki_remote.ankiaddon` from the [Releases](https://github.com/m6lvink/Anki-Remote/releases) page, or build it yourself (see [Development](#development)).
-2. In Anki: **Tools › Add-ons › Install from file…**, pick the file, then restart Anki.
+- **AnkiWeb:** **Tools › Add-ons › Get Add-ons…** and paste the code from the add-on's AnkiWeb page.
+- **From a file:** download `anki_remote.ankiaddon` from the [Releases](https://github.com/m6lvink/Anki-Remote/releases) page (or build it, see [Development](#development)), then **Tools › Add-ons › Install from file…**.
+
+Restart Anki afterwards.
 
 Requires Anki 25.02 or newer (tested on 26.9.5).
 
@@ -75,7 +79,13 @@ Desktop (add-on config):
 | `keep_desktop_awake` | `true` | Keep the display awake while a phone is connected. |
 | `send_card_preview` | `false` | Show a short text preview of the question on the phone. |
 
-Phone (**⋯ › Settings**, saved per device): buttons or gestures, gesture mapping, vibration, keep screen on, tap guard after flipping, theme, and **Forget this computer**.
+Phone (**⋯ › Settings**, saved on each device):
+
+- **Answer buttons:** which of Again, Hard, Good and Easy to show. **Just Again and Good** is one tap.
+- **How to answer:** tap buttons or swipe. In swipe mode, **Change what each swipe does** remaps tap, long press and each direction.
+- **Vibrate on tap**, **Keep screen on** (needs HTTPS), **Prevent double taps**, **Theme**, and **Forget this computer**.
+
+Hiding a button only changes the phone. Anki still schedules each card exactly as you grade it. The [guide](https://m6lvink.github.io/Anki-Remote/#customize) walks through each setting.
 
 To unpair every phone, click **Reset pairing** in the desktop window. This makes a new link.
 
@@ -99,6 +109,8 @@ node --test tests/gestures.test.js     # phone gesture logic
 python scripts/dev_server.py           # phone UI against a fake Anki, prints a link
 python scripts/build.py                # -> dist/anki_remote.ankiaddon
 ```
+
+The guide site is plain HTML in `docs/` (GitHub Pages: deploy from branch `main`, folder `/docs`). AnkiWeb upload values are in `ankiweb/listing.md`.
 
 To work on the add-on inside Anki, copy (or link) the `addon` folder to `addons21/anki_remote` in your [Anki add-ons folder](https://addon-docs.ankiweb.net/addon-folders.html) and restart Anki.
 
