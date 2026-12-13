@@ -82,7 +82,7 @@ Desktop (add-on config):
 Phone (**⋯ › Settings**, saved on each device):
 
 - **Answer buttons:** which of Again, Hard, Good and Easy to show. **Just Again and Good** is one tap.
-- **How to answer:** tap buttons or swipe. In swipe mode, **Change what each swipe does** remaps tap, long press and each direction.
+- **How to answer:** swipe (the default) or tap buttons. In swipe mode, **Change what each swipe does** remaps tap, long press and each direction.
 - **Vibrate on tap**, **Keep screen on** (needs HTTPS), **Prevent double taps**, **Theme**, and **Forget this computer**.
 
 Hiding a button only changes the phone. Anki still schedules each card exactly as you grade it. The [guide](https://m6lvink.github.io/Anki-Remote/#customize) walks through each setting.
