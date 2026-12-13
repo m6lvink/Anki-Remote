@@ -97,7 +97,7 @@ body.offline .dot { background: var(--muted); }
 .preview { margin: 4px 2px 0; color: var(--muted); font-size: 15px; white-space: pre-line; max-height: 4.2em; overflow: hidden; }
 
 /* ---- the index card ---- */
-.pad { flex: 1; display: flex; flex-direction: column; margin: 12px 0; min-height: 0; perspective: 1200px; }
+.pad { flex: 1; display: flex; flex-direction: column; margin: 12px 0 18px; min-height: 0; perspective: 1200px; }
 .card {
   position: relative;
   flex: 1;
@@ -159,9 +159,9 @@ body.gestures .cta-main { font-size: 24px; }
 .answers.guard .ans { opacity: .5; }
 
 /* ---- bottom tools ---- */
-.tools { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.tools { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; padding: 4px; background: var(--surface); border-radius: calc(var(--radius-btn) + 4px); }
 .tools button {
-  height: 52px; border: 0; border-radius: var(--radius-btn); background: transparent; color: var(--muted);
+  height: 60px; width: 100%; border: 0; border-radius: var(--radius-btn); background: transparent; color: var(--muted);
   display: grid; place-items: center; touch-action: manipulation;
 }
 .tools button:active { background: var(--raised); color: var(--text); }
@@ -240,7 +240,7 @@ select { background: var(--raised); border: 0; border-radius: 10px; padding: 10p
 
 @media (orientation: landscape) and (max-height: 500px) {
   .screen { flex-direction: column; }
-  #review { display: grid; grid-template-columns: 1fr 64px; grid-template-rows: auto auto 1fr; column-gap: 10px; }
+  #review { display: grid; grid-template-columns: 1fr 68px; grid-template-rows: auto auto 1fr; column-gap: 18px; }
   #review .bar, #review .preview { grid-column: 1 / -1; }
   #review .pad { grid-column: 1; margin: 6px 0 0; }
   #review .tools { grid-column: 2; grid-row: 3; grid-template-columns: 1fr; margin-top: 6px; }
