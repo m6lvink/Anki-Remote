@@ -9,12 +9,11 @@ from __future__ import annotations
 
 import html
 import re
-from typing import Any, Callable, Optional
+from typing import Any, Optional
 
 ANSWERS = {"again": 1, "hard": 2, "good": 3, "easy": 4}
 SCREENS = ("deckBrowser", "overview", "review")
 FLAG_ACTIONS = {f"flag_{i}": i for i in range(1, 8)}
-HOOK_ACTIONS = {f"hook_{i}": f"AnkiRemote.hook{i}" for i in range(1, 4)}
 
 # Page scrolling and hint reveal behave like AnkiMote's, done in the page instead
 # of round-tripping the scroll offset through Python.
@@ -23,18 +22,12 @@ SHOW_HINTS_JS = """
 document.querySelectorAll('a.hint').forEach(function (a) { if (a.onclick) a.onclick(); });
 var io = document.getElementById('io-revl-btn'); if (io && io.onclick) io.onclick();
 """
-AMBOSS_JS = {
-    "amboss_next": "ambossAddon.tooltip.tooltips.rotateTooltips();",
-    "amboss_prev": "ambossAddon.tooltip.tooltips.rotateTooltips(true);",
-    "amboss_close": "ambossAddon.tooltip.tooltips.hideAll();",
-}
 WEB_ACTIONS = {
     "scroll_up": SCROLL_JS % ("-0.15", "auto"),
     "scroll_down": SCROLL_JS % ("0.15", "auto"),
     "page_up": SCROLL_JS % ("-0.75", "smooth"),
     "page_down": SCROLL_JS % ("0.75", "smooth"),
     "show_hints": SHOW_HINTS_JS,
-    **{k: "try { %s } catch (e) {}" % v for k, v in AMBOSS_JS.items()},
 }
 
 
@@ -141,7 +134,7 @@ def deck_list(mw) -> list[dict[str, Any]]:
     return out
 
 
-def perform(mw, action: str, arg: Any = None, run_hook: Optional[Callable[[str], None]] = None) -> Optional[str]:
+def perform(mw, action: str, arg: Any = None) -> Optional[str]:
     """Run one remote action. Returns a short label for desktop feedback, or None.
 
     Actions that don't fit the current screen (e.g. answering while the question
@@ -182,10 +175,6 @@ def perform(mw, action: str, arg: Any = None, run_hook: Optional[Callable[[str],
     if action == "sync":
         mw.on_sync_button_clicked()  # same as the Sync button in Anki's toolbar
         return None
-    if action in HOOK_ACTIONS:
-        if run_hook:
-            run_hook(HOOK_ACTIONS[action])
-        return None
 
     if not _reviewing(mw):
         return None
@@ -212,5 +201,5 @@ def perform(mw, action: str, arg: Any = None, run_hook: Optional[Callable[[str],
 
 KNOWN_ACTIONS = frozenset(
     ["flip", "undo", "study_deck", "go_decks", "sync", "mark", "bury", "suspend", "replay_audio"]
-    + list(ANSWERS) + list(FLAG_ACTIONS) + list(HOOK_ACTIONS) + list(WEB_ACTIONS)
+    + list(ANSWERS) + list(FLAG_ACTIONS) + list(WEB_ACTIONS)
 )

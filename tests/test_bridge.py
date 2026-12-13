@@ -174,11 +174,6 @@ class PerformTests(unittest.TestCase):
         self.assertIn("0.75", calls[5][1])
         self.assertIn("hint", calls[6][1])
 
-    def test_hooks(self):
-        ran = []
-        bridge.perform(FakeMW(state="deckBrowser"), "hook_2", run_hook=ran.append)
-        self.assertEqual(ran, ["AnkiRemote.hook2"])
-
     def test_sync_works_from_any_screen(self):
         mw = FakeMW(state="deckBrowser")
         bridge.perform(mw, "sync")

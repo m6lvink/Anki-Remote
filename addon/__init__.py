@@ -6,7 +6,6 @@ import os
 import secrets
 from typing import Any, Callable, Optional
 
-from anki.hooks import runHook
 from aqt import gui_hooks, mw
 from aqt.qt import QAction, QKeySequence, QTimer
 from aqt.utils import tooltip
@@ -183,7 +182,7 @@ class Remote:
             try:
                 if not isinstance(action, str):
                     raise bridge.ActionError("missing action")
-                label = bridge.perform(mw, action, msg.get("arg"), run_hook=runHook)
+                label = bridge.perform(mw, action, msg.get("arg"))
             except bridge.ActionError as e:
                 self.srv.send(cid, {"type": "error", "message": str(e)})
                 return
