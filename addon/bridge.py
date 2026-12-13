@@ -179,6 +179,9 @@ def perform(mw, action: str, arg: Any = None, run_hook: Optional[Callable[[str],
     if action == "go_decks":
         mw.moveToState("deckBrowser")
         return None
+    if action == "sync":
+        mw.on_sync_button_clicked()  # same as the Sync button in Anki's toolbar
+        return None
     if action in HOOK_ACTIONS:
         if run_hook:
             run_hook(HOOK_ACTIONS[action])
@@ -208,6 +211,6 @@ def perform(mw, action: str, arg: Any = None, run_hook: Optional[Callable[[str],
 
 
 KNOWN_ACTIONS = frozenset(
-    ["flip", "undo", "study_deck", "go_decks", "mark", "bury", "suspend", "replay_audio"]
+    ["flip", "undo", "study_deck", "go_decks", "sync", "mark", "bury", "suspend", "replay_audio"]
     + list(ANSWERS) + list(FLAG_ACTIONS) + list(HOOK_ACTIONS) + list(WEB_ACTIONS)
 )

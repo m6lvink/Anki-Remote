@@ -55,6 +55,7 @@ class FakeMW:
         self.reviewer = FakeReviewer(phase)
         self.moves = []
         self.undone = False
+        self.synced = False
         self.selected = None
         decks = {1: {"name": "Default"}, 10: {"name": "Japanese"}}
         self.col = NS(
@@ -73,6 +74,9 @@ class FakeMW:
                 ]),
             ),
         )
+
+    def on_sync_button_clicked(self):
+        self.synced = True
 
     def undo_actions_info(self):
         return NS(can_undo=True)
@@ -174,6 +178,11 @@ class PerformTests(unittest.TestCase):
         ran = []
         bridge.perform(FakeMW(state="deckBrowser"), "hook_2", run_hook=ran.append)
         self.assertEqual(ran, ["AnkiRemote.hook2"])
+
+    def test_sync_works_from_any_screen(self):
+        mw = FakeMW(state="deckBrowser")
+        bridge.perform(mw, "sync")
+        self.assertTrue(mw.synced)
 
     def test_unknown_action_rejected_everywhere(self):
         for state in ("review", "deckBrowser"):
